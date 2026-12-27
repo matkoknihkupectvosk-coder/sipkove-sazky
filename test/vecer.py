@@ -28,7 +28,7 @@ with sync_playwright() as p:
     a.click('[data-a=prop] >> nth=0'); a.wait_for_selector('text=Ano, stalo se'); a.screenshot(path=O+'a4.png',full_page=True)
     a.click('[data-a=win] >> nth=0'); a.fill('#dm','8'); a.screenshot(path=O+'a5.png'); a.click('text=Ukončit a vyplatit')
     g.wait_for_selector('dialog[open]'); g.screenshot(path=O+'g5.png'); g.click('text=Zavřít'); g.click('[data-a=tab][data-v=bets]'); g.screenshot(path=O+'g6.png'); g.click('[data-a=tab][data-v=board]'); g.screenshot(path=O+'g7.png')
-    a.wait_for_selector('text=Odveta'); a.wait_for_timeout(300); a.screenshot(path=O+'a6.png'); a.click('[data-a=again]'); assert a.input_value('#n0')=='Bratr Řehoř'
+    a.click('dialog [data-a=close]'); a.wait_for_selector('text=Odveta'); a.wait_for_timeout(300); a.screenshot(path=O+'a6.png'); a.click('[data-a=again]'); assert a.input_value('#n0')=='Bratr Řehoř'
     a.click('text=Založit a přijímat sázky'); h.wait_for_selector('.pl:not([disabled])'); 
     d=g.context.new_page(); d.set_viewport_size({'width':1300,'height':850}); d.goto(U); d.wait_for_selector('.board'); d.screenshot(path=O+'d.png')
     a.set_viewport_size({'width':390,'height':844}); a.wait_for_timeout(200); a.screenshot(path=O+'am.png')

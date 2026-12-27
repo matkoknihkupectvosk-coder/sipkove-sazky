@@ -62,7 +62,7 @@ function control(m) {
   const pools = `<div class="stack">${m.players.map((p, i) => `<div class="pl" style="--c:${COLORS[i]}"><strong>${esc(p.name)}</strong><span>${m.winner === p.id ? 'Vítěz. ' : ''}Vsazeno ${kr(p.pool)}<b class="num">${x(oddsWin(m, p))}</b></span></div>`).join('')}</div>`;
   const head = `<div><h2 style="font-size:44px;overflow-wrap:anywhere">${esc(m.title)}</h2><p class="soft">Hra na ${m.points}. ${STATUS[m.status]}. Kasino bere ${m.fee} %. Tiketů ${m.combos}, proroctví ${m.prophets}.</p></div>`;
   if (m.status === 'open') return `<div class="stack paper" style="gap:22px">${head}<div class="duo">${hero(m)}${pools}</div>${m.players.length === 2 ? `<button class="btn ghost" data-a="look" data-v="${m.theme ? '' : 'bratri'}">${m.theme ? 'Vrátit terč místo plakátu' : 'Použít plakát Souboj bratrů'}</button>` : ''}<button class="btn big" data-a="start">Uzavřít sázky a začít hrát</button><button class="btn ghost" data-a="cancel">Zrušit hru a vrátit sázky</button></div>`;
-  if (m.status !== 'live') return `<div class="stack paper" style="gap:22px">${head}<div class="duo">${hero(m)}${pools}</div>${m.prophet_won ? `<p>Jackpot proroka bere <b>${esc(m.prophet_won)}</b>.</p>` : ''}<button class="btn big" data-a="again">Odveta se stejnými hráči</button></div>`;
+  if (m.status !== 'live') return `<div class="stack paper" style="gap:22px">${winner(m) ? `<div><h2 style="font-size:44px">Vyhrává ${esc(winner(m).name)}</h2><p class="soft">${esc(m.title)}, hra na ${m.points} za ${mmss(m.secs)}.</p></div>` : head}<div class="duo">${hero(m)}${pools}</div>${m.prophet_won ? `<p>Jackpot proroka bere <b>${esc(m.prophet_won)}</b>.</p>` : ''}<button class="btn big" data-a="again">Odveta se stejnými hráči</button></div>`;
   const f = m.flash && !m.flash.result ? m.flash : null, w = m.players[ui.who] ? m.players[ui.who].name : m.players[0].name;
   const Q = [`${w}: trefí teď střed?`, `${w}: hodí teď přes 60?`, `${w}: mine terč aspoň jednou?`, `${w}: trefí dvacítku?`, `${w}: hodí teď pod 20?`, `${w}: spadne mu šipka?`];
   const over = f && Date.parse(f.ends_at) <= now();
@@ -74,7 +74,7 @@ function control(m) {
   <div class="stack box"><h3>Konec hry: kdo vyhrál?</h3><div class="wins">${m.players.map((p, i) => `<button class="btn" style="--c:${COLORS[i]}" data-a="win" data-v="${p.id}">${esc(p.name)}</button>`).join('')}</div></div><button class="btn ghost" data-a="cancel">Zrušit hru a vrátit sázky</button></div>`;
 }
 function ask(html, yes, cls = '') {
-  return new Promise(ok => { dlg.innerHTML = `<form method="dialog" class="stack">${html}<div class="row wrap"><button class="btn ${cls}" value="1">${esc(yes)}</button><button class="btn ghost" value="" formnovalidate>Zpět</button></div></form>`; dlg.returnValue = ''; dlg.onclose = () => ok(dlg.returnValue === '1'); dlg.showModal(); });
+  return new Promise(ok => { dlg._win = null; dlg.innerHTML = `<form method="dialog" class="stack">${html}<div class="row wrap"><button class="btn ${cls}" value="1">${esc(yes)}</button><button class="btn ghost" value="" formnovalidate>Zpět</button></div></form>`; dlg.returnValue = ''; dlg.onclose = () => ok(dlg.returnValue === '1'); dlg.showModal(); });
 }
 async function act(fn, args, ok) {
   if (ui.busy) return; ui.busy = true;
@@ -83,7 +83,7 @@ async function act(fn, args, ok) {
 const cur = () => S.matches.find(m => m.id === ui.match);
 const fire = q => act('admin_flash', { p_match: ui.match, p_question: q, p_secs: ui.secs }, 'Bleskovka běží.');
 const A = {
-  mode: v => { ui.mode = v; ui.err = ui.msg = ''; draw(); }, out: () => { keep(null); S = null; ui.mode = 'in'; draw(); },
+  close: () => dlg.close(), mode: v => { ui.mode = v; ui.err = ui.msg = ''; draw(); }, out: () => { keep(null); S = null; ui.mode = 'in'; draw(); },
   new: () => { ui.create = true; draw(); }, back: () => { ui.create = false; draw(); }, match: v => { ui.create = false; ui.match = v; ui.who = 0; draw(); },
   theme: v => { ui.form.theme = v; if (v) ui.form.names.length = 2; draw(); }, swap: () => { ui.form.names.reverse(); draw(); },
   look: async v => { await act('admin_theme', { p_match: ui.match, p_theme: v || null }); },
@@ -96,7 +96,7 @@ const A = {
   async win(v) {
     const m = cur(), s = Math.floor((now() - Date.parse(m.started_at)) / 1000), id = m.id;
     if (await ask(`<h2>Vyhrává ${esc(m.players.find(p => p.id === v).name)}?</h2><p>Sázky se hned vyplatí a nejde to vrátit. Když jste hodiny vypnuli pozdě, opravte délku.</p><div class="row"><label class="f grow">Minuty<input type="number" id="dm" min="0" max="999" value="${Math.floor(s / 60)}" required></label><label class="f grow">Sekundy<input type="number" id="ds" min="0" max="59" value="${s % 60}" required></label></div>`, 'Ukončit a vyplatit'))
-      act('admin_finish', { p_match: id, p_winner: v, p_secs: Math.floor(+$('#dm').value) * 60 + Math.floor(+$('#ds').value) }, 'Vyplaceno.');
+      if (await act('admin_finish', { p_match: id, p_winner: v, p_secs: Math.floor(+$('#dm').value) * 60 + Math.floor(+$('#ds').value) }, 'Vyplaceno.')) { const f = S.matches.find(q => q.id === id); if (winner(f)) showWin(f); }
   },
   async cancel() { const id = ui.match; if (await ask('<h2>Zrušit hru?</h2><p>Čekající sázky se vrátí hostům.</p>', 'Zrušit hru', 'red')) act('admin_cancel', { p_match: id }, 'Hra je zrušená.'); },
   async kick(v) { const g = S.board.find(q => q.id === v); if (await ask(`<h2>Odebrat hosta?</h2><p>${esc(g.name)} přijde o kredity i sázky.</p>`, 'Odebrat', 'red')) act('admin_remove_guest', { p_guest: v }); },

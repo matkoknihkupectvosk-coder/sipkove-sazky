@@ -12,5 +12,9 @@ with sync_playwright() as p:
     a.click('text=Založit a přijímat sázky'); g.wait_for_selector('.poster img'); g.click('.pl >> nth=1'); g.click('[data-a=betWin]'); g.wait_for_selector('text=Vsadili jste 100'); g.click('.pl >> nth=0'); g.fill('#winAmt','70'); g.click('[data-a=betWin]'); g.wait_for_selector('text=Vsadili jste 70'); assert 'Vsadili jste 100' in g.inner_text('.pls'); g.evaluate('scrollTo(0,0)'); g.wait_for_timeout(5000); g.screenshot(path=O+'2.png')
     a.wait_for_selector('.toast',state='detached'); a.screenshot(path=O+'3.png'); a.click('[data-a=start]'); g.wait_for_selector('.pmid.live'); g.wait_for_timeout(1500); g.screenshot(path=O+'4.png')
     a.click('[data-a=win] >> nth=1'); a.click('text=Ukončit a vyplatit'); g.wait_for_selector('dialog[open] img'); g.wait_for_timeout(300); g.screenshot(path=O+'5.png')
+    a.wait_for_selector('dialog[open] .poster.solo img'); a.wait_for_timeout(400); a.screenshot(path=O+'6.png'); a.click('dialog [data-a=close]'); a.wait_for_selector('.main .poster.solo img'); a.wait_for_timeout(300); a.screenshot(path=O+'7.png')
+    g.click('dialog [data-a=close]'); g.wait_for_selector('.guest .poster.solo img'); g.wait_for_timeout(300); g.screenshot(path=O+'8.png')
+    g.reload(); g.wait_for_selector('.guest .poster.solo img'); g.wait_for_timeout(1000); assert not g.query_selector('dialog[open]'),'podruhe ne'
+    g.evaluate("localStorage.removeItem('sipky_videl')"); g.reload(); g.wait_for_selector('dialog[open] .poster.solo img')
     for q in(a,g): assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')
     print('chyby',errs)

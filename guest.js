@@ -15,23 +15,30 @@ function on(s) {
     const was = Object.fromEntries(old.bets.map(b => [b.id, b.status]));
     const done = s.bets.filter(b => was[b.id] === 'open' && b.status !== 'open');
     done.filter(b => b.kind === 'flash').forEach(b => b.status === 'won' ? toast(`Vyšlo to! Získáváte ${kr(b.payout)}.`, true) : toast(b.status === 'void' ? `Bleskovka zrušena, ${kr(b.amount)} zpět.` : 'Bleskovka nevyšla.'));
-    s.matches.forEach(m => { const o = old.matches.find(q => q.id === m.id); if (o?.status === 'live' && m.status === 'finished') result(m); if (o && o.status !== 'cancelled' && m.status === 'cancelled') toast('Zápas je zrušený, sázky jsou zpět.'); });
+    s.matches.forEach(m => { const o = old.matches.find(q => q.id === m.id); if (o && o.status !== 'cancelled' && m.status === 'cancelled') toast('Zápas je zrušený, sázky jsou zpět.'); });
     const f = s.matches.find(m => m.flash && !m.flash.result && Date.parse(m.flash.ends_at) > now())?.flash;
     if (f && !old.matches.some(m => m.flash?.id === f.id)) navigator.vibrate?.(150);
   }
   if (!s.matches.some(m => m.id === ui.match)) { ui.match = s.matches[0]?.id; resetDraft(); }
   else if (['finished', 'cancelled'].includes(cur().status) && ['open', 'live'].includes(s.matches[0].status) && !old?.matches.some(m => m.id === s.matches[0].id)) { ui.match = s.matches[0].id; resetDraft(); }
   draw();
+  // vítěz se ukáže i tomu, kdo měl konec hry se zhasnutým mobilem nebo si stránku obnovil
+  if (s.me) {
+    const w = s.matches.filter(m => winner(m) && !seen().includes(m.id) && now() - Date.parse(m.ended_at) < 6 * 3600e3 && (s.bets.some(b => b.match_id === m.id) || old?.matches.some(q => q.id === m.id && q.status === 'live'))).sort((a, b) => Date.parse(b.ended_at) - Date.parse(a.ended_at));
+    if (w.length) { store.set('sipky_videl', JSON.stringify([...seen(), ...w.map(m => m.id)].slice(-30))); result(w[0]); }
+  }
 }
 const cur = () => S.matches.find(m => m.id === ui.match);
 function resetDraft() { ui.player = null; ui.legs = {}; ui.min = ui.sec = ''; }
 const mine = (m, kind) => S.bets.filter(b => b.match_id === m.id && b.kind === kind);
 
+const seen = () => JSON.parse(store.get('sipky_videl') || '[]');
 function result(m) {
-  const b = S.bets.filter(q => q.match_id === m.id && q.status !== 'void'), d = b.reduce((a, q) => a + q.payout - q.amount, 0);
-  const w = m.players.find(p => p.id === m.winner);
-  dlg.innerHTML = `<div class="stack" style="text-align:center">${m.theme ? poster(m, w === m.players[0] ? 'left' : 'right') : `<p class="soft">Vyhrává</p><h2 style="font-size:58px;overflow-wrap:anywhere">${esc(w.name)}</h2>`}<p>${esc(m.title)}, hra na ${m.points} za ${mmss(m.secs)}</p>${b.length ? `<p class="num" style="font-size:54px;color:${d >= 0 ? 'var(--green)' : 'var(--red)'}">${d > 0 ? '+' : ''}${nf(d)}</p><p class="soft">Vaše bilance v kreditech</p>` : ''}${m.prophet_won ? `<p>Nejlepší prorok: <b>${esc(m.prophet_won)}</b></p>` : ''}<button class="btn" data-a="close">Zavřít</button></div>`;
-  dlg.open || dlg.showModal();
+  store.set('sipky_videl', JSON.stringify([...seen(), m.id].slice(-30)));
+  showWin(m, () => {
+    const b = S.bets.filter(q => q.match_id === m.id && q.status !== 'void'), d = b.reduce((a, q) => a + q.payout - q.amount, 0);
+    return b.length ? `<p class="num" style="font-size:54px;color:${d >= 0 ? 'var(--green)' : 'var(--red)'}">${d > 0 ? '+' : ''}${nf(d)}</p><p class="soft">Vaše bilance v kreditech</p>` : '';
+  });
 }
 
 function draw() {
@@ -54,7 +61,7 @@ function game(m) {
     return `<button class="pl" style="--c:${COLORS[i]}" data-a="player" data-v="${p.id}" aria-pressed="${open ? ui.player === p.id : sum > 0}" ${open ? '' : 'disabled'}><strong>${esc(p.name)}</strong><span>${sub}<b class="num">${x(oddsWin(m, p))}</b></span></button>`;
   }).join('');
   const ch = m.players.find(p => p.id === ui.player);
-  return `${pick}<div class="duo"><div>${hero(m)}</div><div class="paper stack"><div><h2>${m.status === 'open' ? 'Na koho vsadíte?' : esc(m.title)}</h2><p class="soft">Hra na ${m.points}. ${STATUS[m.status]}.</p></div><div class="pls ${m.players.length === 2 ? 'two' : ''}">${pl}</div>${open && ch ? `<div class="stack">${stake('winAmt', ui.winAmt)}<button class="btn big" data-a="betWin" ${ui.busy ? 'disabled' : ''}>Vsadit na: ${esc(ch.name)}</button><p class="soft small" id="winEst"></p></div>` : ''}<p class="soft small">${m.status === 'live' ? 'Sázky na vítěze jsou uzavřené. Čekejte na bleskovky.' : open ? `Vsadit můžete i na víc hráčů. Kurz se mění podle toho, jak sázejí ostatní.${m.fee ? ` Kasino si bere ${m.fee} %.` : ''}` : ''}</p></div></div><div class="side">${combo(m)}${prophet(m)}</div>`;
+  return `${pick}<div class="duo"><div>${hero(m)}</div><div class="paper stack"><div><h2>${m.status === 'open' ? 'Na koho vsadíte?' : winner(m) ? 'Vyhrává ' + esc(winner(m).name) : esc(m.title)}</h2><p class="soft">Hra na ${m.points}. ${STATUS[m.status]}${winner(m) ? ` za ${mmss(m.secs)}` : ''}.</p></div><div class="pls ${m.players.length === 2 ? 'two' : ''}">${pl}</div>${open && ch ? `<div class="stack">${stake('winAmt', ui.winAmt)}<button class="btn big" data-a="betWin" ${ui.busy ? 'disabled' : ''}>Vsadit na: ${esc(ch.name)}</button><p class="soft small" id="winEst"></p></div>` : ''}<p class="soft small">${m.status === 'live' ? 'Sázky na vítěze jsou uzavřené. Čekejte na bleskovky.' : open ? `Vsadit můžete i na víc hráčů. Kurz se mění podle toho, jak sázejí ostatní.${m.fee ? ` Kasino si bere ${m.fee} %.` : ''}` : ''}</p></div></div><div class="side">${combo(m)}${prophet(m)}</div>`;
 }
 function legsOf(m) {
   return [{ k: 'winner', t: 'Kdo vyhraje?', o: m.players.map(p => [p.id, p.name]), q: .9 * m.players.length }, { k: 'duration', t: 'Jak dlouho se bude hrát?', o: [['under', `Do ${m.limit_min} min`], ['over', 'Déle']], q: 1.8 },

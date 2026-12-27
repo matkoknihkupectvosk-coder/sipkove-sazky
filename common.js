@@ -94,14 +94,22 @@ const POSTERS = {};
 function loadPosters(token, theme) {
   if (!theme || POSTERS[theme]) return;
   POSTERS[theme] = {};
-  rpc('get_poster', { p_token: token, p_theme: theme }).then(p => { POSTERS[theme] = p || {}; draw(); }).catch(() => { delete POSTERS[theme]; });
+  rpc('get_poster', { p_token: token, p_theme: theme }).then(p => { POSTERS[theme] = p || {}; draw(); const d = $('#dlg'); if (d.open && d._win) d.innerHTML = d._win(); }).catch(() => { delete POSTERS[theme]; });
 }
 function poster(m, kind = 'main') {
   const src = POSTERS[m.theme]?.[kind], [a, b] = m.players, w = m.players.find(p => p.id === m.winner);
-  if (kind !== 'main') return `<div class="poster">${src ? `<img src="${src}" alt="">` : ''}<div class="pband one"><b>${esc(w.name)}</b></div></div>`;
+  if (kind !== 'main') return `<div class="poster solo">${src ? `<img src="${src}" alt="">` : ''}<div class="pband one"><b>${esc(w.name)}</b></div></div>`;
   const s = (a.pool || 0) + (b.pool || 0), pc = s ? Math.round(a.pool / s * 100) : 50;
   const mid = m.status === 'live' ? `<b class="pmid live" data-since="${m.started_at}">0:00</b>` : `<b class="pmid">${m.status === 'finished' ? mmss(m.secs) : esc(m.points || '')}</b>`;
   return `<div class="poster" role="img" aria-label="Souboj bratrů: ${esc(a.name)} proti ${esc(b.name)}">${src ? `<img src="${src}" alt="">` : ''}${mid}<div class="pband"><b>${esc(a.name)}</b><b>${esc(b.name)}</b></div>${m.id ? `<div class="pbar"><i style="width:${pc}%"></i></div>` : ''}</div>`;
 }
-const hero = m => m.theme && m.players.length === 2 ? poster(m) : board(m);
+const winner = m => m.status === 'finished' ? m.players.find(p => p.id === m.winner) : null;
+const winPoster = m => poster(m, m.players[0].id === m.winner ? 'left' : 'right');
+const hero = m => m.theme && m.players.length === 2 ? (winner(m) ? winPoster(m) : poster(m)) : board(m);
+// vyhlášení vítěze přes celou obrazovku
+function showWin(m, extra = () => '') {
+  const d = $('#dlg'); d.close(); d.onclose = null;
+  d._win = () => `<div class="stack" style="text-align:center">${m.theme ? winPoster(m) : `<p class="soft">Vyhrává</p><h2 style="font-size:58px">${esc(winner(m).name)}</h2>`}<p>${esc(m.title)}, hra na ${m.points} za ${mmss(m.secs)}</p>${extra()}${m.prophet_won ? `<p>Nejlepší prorok: <b>${esc(m.prophet_won)}</b></p>` : ''}<button class="btn" data-a="close">Zavřít</button></div>`;
+  d.innerHTML = d._win(); d.showModal();
+}
 const STATUS = { open: 'Přijímá sázky', live: 'Hraje se', finished: 'Dohráno', cancelled: 'Zrušeno' };
