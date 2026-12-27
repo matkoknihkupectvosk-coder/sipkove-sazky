@@ -9,7 +9,7 @@ with sync_playwright() as p:
     a.wait_for_selector('.poster img'); a.fill('#n0','Řehoř'); a.fill('#n1','Bartoloměj'); a.wait_for_timeout(2000); a.screenshot(path=O+'1.png')
     a.click('[data-a=swap]'); assert a.input_value('#n1')=='Řehoř'; a.click('[data-a=swap]')
     g.goto(U); g.fill('#nick','Teta'); g.click('text=Vstoupit do hry'); g.wait_for_selector('text=Zatím se nehraje')
-    a.click('text=Založit a přijímat sázky'); g.wait_for_selector('.poster img'); g.click('.pl >> nth=1'); g.click('[data-a=betWin]'); g.wait_for_selector('text=Vsadili jste'); g.evaluate('scrollTo(0,0)'); g.wait_for_timeout(5000); g.screenshot(path=O+'2.png')
+    a.click('text=Založit a přijímat sázky'); g.wait_for_selector('.poster img'); g.click('.pl >> nth=1'); g.click('[data-a=betWin]'); g.wait_for_selector('text=Vsadili jste 100'); g.click('.pl >> nth=0'); g.fill('#winAmt','70'); g.click('[data-a=betWin]'); g.wait_for_selector('text=Vsadili jste 70'); assert 'Vsadili jste 100' in g.inner_text('.pls'); g.evaluate('scrollTo(0,0)'); g.wait_for_timeout(5000); g.screenshot(path=O+'2.png')
     a.wait_for_selector('.toast',state='detached'); a.screenshot(path=O+'3.png'); a.click('[data-a=start]'); g.wait_for_selector('.pmid.live'); g.wait_for_timeout(1500); g.screenshot(path=O+'4.png')
     a.click('[data-a=win] >> nth=1'); a.click('text=Ukončit a vyplatit'); g.wait_for_selector('dialog[open] img'); g.wait_for_timeout(300); g.screenshot(path=O+'5.png')
     for q in(a,g): assert q.evaluate('document.documentElement.scrollWidth<=innerWidth')

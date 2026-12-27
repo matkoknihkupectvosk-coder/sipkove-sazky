@@ -47,15 +47,14 @@ function draw() {
 }
 function game(m) {
   const pick = S.matches.length > 1 ? `<div class="chips">${S.matches.map(q => btnp('match', q.id, q.id === m.id, esc(q.title) + (q.status === 'live' ? ' (hraje se)' : ''))).join('')}</div>` : '';
-  const my = mine(m, 'winner'), myP = my[0]?.pick.player, open = m.status === 'open';
-  if (myP) ui.player = myP;
+  const my = mine(m, 'winner'), open = m.status === 'open';
   const pl = m.players.map((p, i) => {
-    const sum = p.id === myP ? my.reduce((a, b) => a + b.amount, 0) : 0;
+    const sum = my.filter(b => b.pick.player === p.id).reduce((a, b) => a + b.amount, 0);
     const sub = m.winner === p.id ? 'Vítěz' : sum ? `Vsadili jste ${kr(sum)}` : p.pool ? `Leží tu ${kr(p.pool)}` : 'Zatím nikdo nevsadil';
-    return `<button class="pl" style="--c:${COLORS[i]}" data-a="player" data-v="${p.id}" aria-pressed="${open ? ui.player === p.id : p.id === myP}" ${open && (!myP || myP === p.id) ? '' : 'disabled'}><strong>${esc(p.name)}</strong><span>${sub}<b class="num">${x(oddsWin(m, p))}</b></span></button>`;
+    return `<button class="pl" style="--c:${COLORS[i]}" data-a="player" data-v="${p.id}" aria-pressed="${open ? ui.player === p.id : sum > 0}" ${open ? '' : 'disabled'}><strong>${esc(p.name)}</strong><span>${sub}<b class="num">${x(oddsWin(m, p))}</b></span></button>`;
   }).join('');
   const ch = m.players.find(p => p.id === ui.player);
-  return `${pick}<div class="duo"><div>${hero(m)}</div><div class="paper stack"><div><h2>${m.status === 'open' ? 'Na koho vsadíte?' : esc(m.title)}</h2><p class="soft">Hra na ${m.points}. ${STATUS[m.status]}.</p></div><div class="pls ${m.players.length === 2 ? 'two' : ''}">${pl}</div>${open && ch ? `<div class="stack">${stake('winAmt', ui.winAmt)}<button class="btn big" data-a="betWin" ${ui.busy ? 'disabled' : ''}>Vsadit na: ${esc(ch.name)}</button><p class="soft small" id="winEst"></p></div>` : ''}<p class="soft small">${m.status === 'live' ? 'Sázky na vítěze jsou uzavřené. Čekejte na bleskovky.' : open ? `Kurz se mění podle toho, jak sázejí ostatní.${m.fee ? ` Kasino si bere ${m.fee} %.` : ''}` : ''}</p></div></div><div class="side">${combo(m)}${prophet(m)}</div>`;
+  return `${pick}<div class="duo"><div>${hero(m)}</div><div class="paper stack"><div><h2>${m.status === 'open' ? 'Na koho vsadíte?' : esc(m.title)}</h2><p class="soft">Hra na ${m.points}. ${STATUS[m.status]}.</p></div><div class="pls ${m.players.length === 2 ? 'two' : ''}">${pl}</div>${open && ch ? `<div class="stack">${stake('winAmt', ui.winAmt)}<button class="btn big" data-a="betWin" ${ui.busy ? 'disabled' : ''}>Vsadit na: ${esc(ch.name)}</button><p class="soft small" id="winEst"></p></div>` : ''}<p class="soft small">${m.status === 'live' ? 'Sázky na vítěze jsou uzavřené. Čekejte na bleskovky.' : open ? `Vsadit můžete i na víc hráčů. Kurz se mění podle toho, jak sázejí ostatní.${m.fee ? ` Kasino si bere ${m.fee} %.` : ''}` : ''}</p></div></div><div class="side">${combo(m)}${prophet(m)}</div>`;
 }
 function legsOf(m) {
   return [{ k: 'winner', t: 'Kdo vyhraje?', o: m.players.map(p => [p.id, p.name]), q: .9 * m.players.length }, { k: 'duration', t: 'Jak dlouho se bude hrát?', o: [['under', `Do ${m.limit_min} min`], ['over', 'Déle']], q: 1.8 },

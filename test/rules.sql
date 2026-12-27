@@ -13,7 +13,7 @@ begin
   select array_agg(id order by pos) into p from private.players where match_id=m;
   select id into r from private.props where match_id=m and pos=1;
   perform public.bet_winner(a,p[1],500); perform public.bet_winner(b,p[2],300);
-  begin perform public.bet_winner(a,p[2],100); raise exception 'X'; exception when others then assert sqlerrm like 'Už jste%', sqlerrm; end;
+  begin perform public.bet_winner(a,p[2],100); raise exception 'vratit'; exception when others then assert sqlerrm = 'vratit', sqlerrm; end;
   begin perform public.bet_winner(a,p[1],501); raise exception 'X'; exception when others then assert sqlerrm like 'Na tuhle%', sqlerrm; end;
   begin perform public.bet_winner(a,p[1],-50); raise exception 'X'; exception when others then assert sqlerrm like 'Nejmenší%', sqlerrm; end;
   begin perform public.bet_combo(b,m,jsonb_build_array('{"k":"duration","v":"under"}'::jsonb,'{"k":"duration","v":"over"}'::jsonb),100); raise exception 'X'; exception when others then assert sqlerrm like 'Stejný%', sqlerrm; end;
