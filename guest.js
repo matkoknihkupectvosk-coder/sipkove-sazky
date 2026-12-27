@@ -9,7 +9,7 @@ function stake(id, val, max = Infinity) {
   return `<div class="stake"><input type="number" inputmode="numeric" id="${id}" data-amt="${id}" value="${esc(val)}" min="10" max="${c}" aria-label="Počet kreditů"><div class="chips">${[50, 100, 250].filter(n => n <= c).map(n => `<button class="chip" data-a="amt" data-v="${id}:${n}">${n}</button>`).join('')}${c >= 10 ? `<button class="chip" data-a="amt" data-v="${id}:${c}">${max < S.me.credits ? 'Nejvíc' : 'Všechno'}</button>` : ''}</div></div>`;
 }
 function on(s) {
-  const old = S; S = s;
+  const old = S; S = s; if (s.me) s.matches.forEach(m => loadPosters(token, m.theme));
   if (token && !s.me) { token = null; store.set('sipky_host', null); }
   if (old?.me && s.me) {
     const was = Object.fromEntries(old.bets.map(b => [b.id, b.status]));
@@ -30,7 +30,7 @@ const mine = (m, kind) => S.bets.filter(b => b.match_id === m.id && b.kind === k
 function result(m) {
   const b = S.bets.filter(q => q.match_id === m.id && q.status !== 'void'), d = b.reduce((a, q) => a + q.payout - q.amount, 0);
   const w = m.players.find(p => p.id === m.winner);
-  dlg.innerHTML = `<div class="stack" style="text-align:center"><p class="soft">Vyhrává</p><h2 style="font-size:58px;overflow-wrap:anywhere">${esc(w.name)}</h2><p>${esc(m.title)}, hra na ${m.points} za ${mmss(m.secs)}</p>${b.length ? `<p class="num" style="font-size:54px;color:${d >= 0 ? '#1c6b45' : '#a92a22'}">${d > 0 ? '+' : ''}${nf(d)}</p><p class="soft">Vaše bilance v kreditech</p>` : ''}${m.prophet_won ? `<p>Nejlepší prorok: <b>${esc(m.prophet_won)}</b></p>` : ''}<button class="btn" data-a="close">Zavřít</button></div>`;
+  dlg.innerHTML = `<div class="stack" style="text-align:center">${m.theme ? poster(m, w === m.players[0] ? 'left' : 'right') : `<p class="soft">Vyhrává</p><h2 style="font-size:58px;overflow-wrap:anywhere">${esc(w.name)}</h2>`}<p>${esc(m.title)}, hra na ${m.points} za ${mmss(m.secs)}</p>${b.length ? `<p class="num" style="font-size:54px;color:${d >= 0 ? '#1c6b45' : '#a92a22'}">${d > 0 ? '+' : ''}${nf(d)}</p><p class="soft">Vaše bilance v kreditech</p>` : ''}${m.prophet_won ? `<p>Nejlepší prorok: <b>${esc(m.prophet_won)}</b></p>` : ''}<button class="btn" data-a="close">Zavřít</button></div>`;
   dlg.open || dlg.showModal();
 }
 
@@ -55,7 +55,7 @@ function game(m) {
     return `<button class="pl" style="--c:${COLORS[i]}" data-a="player" data-v="${p.id}" aria-pressed="${open ? ui.player === p.id : p.id === myP}" ${open && (!myP || myP === p.id) ? '' : 'disabled'}><i></i><span><strong>${esc(p.name)}</strong><br><span class="soft small">${sub}</span></span><span class="num">${x(oddsWin(m, p))}</span></button>`;
   }).join('');
   const ch = m.players.find(p => p.id === ui.player);
-  return `${pick}<div class="duo"><div>${board(m)}</div><div class="stack"><div><h2>${esc(m.title)}</h2><p class="soft">Hra na ${m.points}. ${STATUS[m.status]}.</p></div>${pl}${open && ch ? `<div class="stack">${stake('winAmt', ui.winAmt)}<button class="btn big" data-a="betWin" ${ui.busy ? 'disabled' : ''}>Vsadit na: ${esc(ch.name)}</button><p class="soft small" id="winEst"></p></div>` : ''}<p class="soft small">${m.status === 'live' ? 'Sázky na vítěze jsou uzavřené. Čekejte na bleskovky.' : open ? `Kurz se mění podle toho, jak sázejí ostatní.${m.fee ? ` Kasino si bere ${m.fee} %.` : ''}` : ''}</p></div></div>${combo(m)}${prophet(m)}`;
+  return `${pick}<div class="duo"><div>${hero(m)}</div><div class="stack"><div><h2>${esc(m.title)}</h2><p class="soft">Hra na ${m.points}. ${STATUS[m.status]}.</p></div>${pl}${open && ch ? `<div class="stack">${stake('winAmt', ui.winAmt)}<button class="btn big" data-a="betWin" ${ui.busy ? 'disabled' : ''}>Vsadit na: ${esc(ch.name)}</button><p class="soft small" id="winEst"></p></div>` : ''}<p class="soft small">${m.status === 'live' ? 'Sázky na vítěze jsou uzavřené. Čekejte na bleskovky.' : open ? `Kurz se mění podle toho, jak sázejí ostatní.${m.fee ? ` Kasino si bere ${m.fee} %.` : ''}` : ''}</p></div></div>${combo(m)}${prophet(m)}`;
 }
 function legsOf(m) {
   return [{ k: 'winner', t: 'Kdo vyhraje?', o: m.players.map(p => [p.id, p.name]), q: .9 * m.players.length }, { k: 'duration', t: 'Jak dlouho se bude hrát?', o: [['under', `Do ${m.limit_min} min`], ['over', 'Déle']], q: 1.8 },

@@ -89,4 +89,19 @@ function board(m) {
   const mid = m.status === 'live' ? `<text y="0" font-size="21" fill="#fff" data-since="${m.started_at}">0:00</text>` : m.status === 'finished' ? `<text font-size="21" fill="#fff">${mmss(m.secs)}</text>` : `<text font-size="24" fill="#fff">${m.points}</text>`;
   return `<svg class="board" viewBox="-101 -101 202 202" role="img" aria-label="Terč ukazuje, jak jsou rozdělené sázky mezi hráče"><circle r="100" fill="#17120c"/><g stroke="#b7ab8b" stroke-width=".7">${g.replace(/<text/g, '<text stroke="none"')}</g><circle r="30" fill="${m.status === 'live' ? '#c8362d' : '#1c6b45'}" stroke="#b7ab8b"/>${mid}</svg>`;
 }
+// plakát: obrázek z databáze, jména, body a čas se dokreslují živě
+const POSTERS = {};
+function loadPosters(token, theme) {
+  if (!theme || POSTERS[theme]) return;
+  POSTERS[theme] = {};
+  rpc('get_poster', { p_token: token, p_theme: theme }).then(p => { POSTERS[theme] = p || {}; draw(); }).catch(() => { delete POSTERS[theme]; });
+}
+function poster(m, kind = 'main') {
+  const src = POSTERS[m.theme]?.[kind], [a, b] = m.players, w = m.players.find(p => p.id === m.winner);
+  if (kind !== 'main') return `<div class="poster">${src ? `<img src="${src}" alt="">` : ''}<div class="pband one"><b>${esc(w.name)}</b></div></div>`;
+  const s = (a.pool || 0) + (b.pool || 0), pc = s ? Math.round(a.pool / s * 100) : 50;
+  const mid = m.status === 'live' ? `<b class="pmid live" data-since="${m.started_at}">0:00</b>` : `<b class="pmid">${m.status === 'finished' ? mmss(m.secs) : esc(m.points || '')}</b>`;
+  return `<div class="poster" role="img" aria-label="Souboj bratrů: ${esc(a.name)} proti ${esc(b.name)}">${src ? `<img src="${src}" alt="">` : ''}${mid}<div class="pband"><b>${esc(a.name)}</b><b>${esc(b.name)}</b></div>${m.id ? `<div class="pbar"><i style="width:${pc}%"></i></div>` : ''}</div>`;
+}
+const hero = m => m.theme && m.players.length === 2 ? poster(m) : board(m);
 const STATUS = { open: 'Přijímá sázky', live: 'Hraje se', finished: 'Dohráno', cancelled: 'Zrušeno' };
