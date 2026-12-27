@@ -86,7 +86,7 @@ function board(m) {
     g += arc(30, 80, i, i % 2 ? '#ecdcb4' : '#221b13') + arc(80, 88, i, c) + arc(51, 58, i, c);
     const [tx, ty] = pt(94.5, i * Math.PI / 10); g += `<text x="${tx}" y="${ty}" font-size="9" fill="#ecdcb4">${nums[i]}</text>`;
   }
-  const mid = m.status === 'live' ? `<text y="0" font-size="21" fill="#fff" data-since="${m.started_at}">0:00</text>` : m.status === 'finished' ? `<text font-size="21" fill="#fff">${mmss(m.secs)}</text>` : `<text font-size="24" fill="#fff">${m.points}</text>`;
+  const mid = m.status === 'live' ? `<text y="0" font-size="21" fill="#fff" data-since="${m.started_at}">0:00</text>` : m.status === 'finished' ? `<text font-size="21" fill="#fff">${mmss(m.secs)}</text>` : `<text font-size="24" fill="#fff">${esc(m.points)}</text>`;
   return `<svg class="board" viewBox="-101 -101 202 202" role="img" aria-label="Terč ukazuje, jak jsou rozdělené sázky mezi hráče"><circle r="100" fill="#17120c"/><g stroke="#b7ab8b" stroke-width=".7">${g.replace(/<text/g, '<text stroke="none"')}</g><circle r="30" fill="${m.status === 'live' ? '#c8362d' : '#1c6b45'}" stroke="#b7ab8b"/>${mid}</svg>`;
 }
 // plakát: obrázek z databáze, jména, body a čas se dokreslují živě

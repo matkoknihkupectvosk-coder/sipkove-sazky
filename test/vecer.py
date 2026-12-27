@@ -22,7 +22,7 @@ with sync_playwright() as p:
     g.fill('#min','7'); g.fill('#sec','30'); g.click('[data-a=betProphet]'); g.wait_for_selector('text=Zápas potrvá 7:30')
     a.wait_for_selector('text=proroctví 1'); a.screenshot(path=O+'a2.png'); a.click('[data-a=start]'); a.click('[data-a=flash] >> nth=0')
     g.wait_for_selector('.sheet'); g.screenshot(path=O+'g3.png'); g.click('[data-a=betFlash][data-v=yes]'); g.wait_for_selector('text=na Ano')
-    h.click('[data-a=flashAmt]:has-text("Všechno")'); h.click('[data-a=betFlash][data-v=no]'); h.wait_for_selector('text=Bankrot není konec')
+    h.click('.sheet .coin.all'); h.click('[data-a=betFlash][data-v=no]'); h.wait_for_selector('text=Bankrot není konec')
     a.wait_for_selector('text=Vsadilo 2'); a.screenshot(path=O+'a3.png'); a.click('[data-a=res][data-v=yes]'); g.wait_for_selector('.toast.win'); g.screenshot(path=O+'g4.png')
     h.wait_for_selector('.sheet',state='detached'); h.screenshot(path=O+'h1.png'); h.click('[data-a=spin]'); h.wait_for_timeout(3600); h.screenshot(path=O+'h2.png'); h.wait_for_selector('[data-a=rescued]'); h.click('[data-a=rescued]'); h.wait_for_selector('text=Bankrot není konec',state='detached')
     a.click('[data-a=prop] >> nth=0'); a.wait_for_selector('text=Ano, stalo se'); a.screenshot(path=O+'a4.png',full_page=True)
